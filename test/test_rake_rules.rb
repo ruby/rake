@@ -189,6 +189,54 @@ class TestRakeRules < Rake::TestCase # :nodoc:
     assert_equal [SRCFILE], @runs
   end
 
+  def test_explicit_file_task_builds_rule_source_before_running_the_rule
+    file OBJFILE => [SRCFILE2]
+    file SRCFILE2 do |t|
+      @runs << t.name
+      create_file(t.name)
+    end
+    rule ".c" do |t|
+      @runs << t.name
+      create_file(t.name)
+    end
+    rule ".o" => ".c" do |t|
+      @runs << t.name
+      assert File.exist?(t.source)
+    end
+
+    Task[OBJFILE].invoke
+    assert_equal [SRCFILE2, SRCFILE, OBJFILE], @runs
+  end
+
+  def test_explicit_file_task_rebuilds_when_only_the_rule_source_is_newer
+    create_timed_files(OBJFILE, SRCFILE)
+    create_file(SRCFILE2, File.mtime(OBJFILE))
+    file OBJFILE => [SRCFILE2]
+    rule ".o" => ".c" do |t|
+      @runs << t.source
+    end
+
+    Task[OBJFILE].invoke
+    assert_equal [SRCFILE], @runs
+  end
+
+  def test_rule_selection_can_use_a_file_created_by_an_explicit_prerequisite
+    create_file(FTNFILE)
+    file OBJFILE => ["generate"]
+    task "generate" do
+      create_file(SRCFILE)
+    end
+    rule ".o" => ".c" do |t|
+      @runs << t.source
+    end
+    rule ".o" => ".f" do |t|
+      @runs << t.source
+    end
+
+    Task[OBJFILE].invoke
+    assert_equal [SRCFILE], @runs
+  end
+
   def test_close_matches_on_name_do_not_trigger_rule
     create_file("x.c")
     rule ".o" => [".c"] do |t|
