@@ -288,12 +288,6 @@ class TestRakeFileList < Rake::TestCase # :nodoc:
       f3.sort
   end
 
-  def test_claim_to_be_a_kind_of_array
-    fl = FileList["*.c"]
-    assert fl.is_a?(Array)
-    assert fl.kind_of?(Array)
-  end
-
   def test_claim_to_be_a_kind_of_filelist
     fl = FileList["*.c"]
     assert fl.is_a?(FileList)
@@ -305,8 +299,10 @@ class TestRakeFileList < Rake::TestCase # :nodoc:
     assert fl.instance_of?(FileList)
   end
 
-  def test_dont_claim_to_be_an_array_instance
+  def test_dont_claim_to_be_an_array
     fl = FileList["*.c"]
+    assert ! fl.is_a?(Array)
+    assert ! fl.kind_of?(Array)
     assert ! fl.instance_of?(Array)
   end
 

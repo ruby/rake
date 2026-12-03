@@ -183,12 +183,6 @@ module Rake
       to_a
     end
 
-    # Lie about our class.
-    def is_a?(klass)
-      klass == Array || super(klass)
-    end
-    alias kind_of? is_a?
-
     # Redefine * to return either a string or a new file list.
     def *(other)
       result = @items * other
