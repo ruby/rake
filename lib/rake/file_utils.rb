@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 require "rbconfig"
 require "fileutils"
+require "shellwords"
 
 #--
 # This a FileUtils extension that defines several additional commands to be
@@ -70,18 +71,24 @@ module FileUtils
 
   def sh_show_command(cmd, options = nil) # :nodoc:
     cmd = cmd.dup
+    env = nil
 
     if Hash === cmd.first
-      env = cmd.first
-      env = env.map { |name, value| "#{name}=#{value}" }.join " "
-      cmd[0] = env
+      env = cmd.shift.map { |name, value|
+        "#{name}=#{Shellwords.shellescape(value.to_s)}"
+      }.join(" ")
     end
 
-    cmd = cmd.join " "
+    # One string is a shell command line. Several arguments are passed
+    # through to exec, so quote each one. Otherwise an argument that
+    # contains a space is printed as two words (rake#501).
+    shown = cmd.length > 1 ? cmd.map { |arg| Shellwords.shellescape(arg.to_s) } : cmd
+    shown = [env, *shown].compact.join(" ")
+
     if options and chdir = options[:chdir]
-      "(cd #{chdir} && #{cmd})"
+      "(cd #{Shellwords.shellescape(chdir.to_s)} && #{shown})"
     else
-      cmd
+      shown
     end
   end
   private :sh_show_command

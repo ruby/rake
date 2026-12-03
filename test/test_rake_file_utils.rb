@@ -324,9 +324,23 @@ class TestRakeFileUtils < Rake::TestCase # :nodoc:
 
     show_cmd = send :sh_show_command, cmd
 
-    expected_cmd = "RAKE_TEST_SH=someval #{RUBY} some_file.rb some argument"
+    assert_equal [RUBY, "some_file.rb", "some argument"],
+      Shellwords.split(show_cmd.sub(/\ARAKE_TEST_SH=someval /, ""))
+  end
 
-    assert_equal expected_cmd, show_cmd
+  def test_sh_show_command_quotes_arguments_with_spaces
+    cmd = ["ruby", "extconf.rb", "--", "--with-cflags=-Wundef -Werror"]
+
+    show_cmd = send :sh_show_command, cmd
+
+    assert_equal cmd, Shellwords.split(show_cmd)
+
+    env = { "CFLAGS" => "-Wundef -Werror" }
+    show_cmd = send :sh_show_command, [env, "gcc", "file name.c"]
+    assert_equal ["CFLAGS=-Wundef -Werror", "gcc", "file name.c"],
+      Shellwords.split(show_cmd)
+
+    assert_equal "echo hello | wc", send(:sh_show_command, ["echo hello | wc"])
   end
 
   def test_sh_if_a_command_exits_with_error_status_its_full_output_is_printed
