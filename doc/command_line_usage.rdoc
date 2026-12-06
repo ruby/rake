@@ -32,8 +32,13 @@ Options are:
     Describe the tasks (matching optional PATTERN), then exit.
 
 [<tt>--dry-run</tt> (-n)]
-    Do a dry run.  Print the tasks invoked and executed, but do not
-    actually execute any of the actions.
+    Print which tasks would run and skip their actions. A +when_writing+
+    call inside a skipped action does not print its +DRYRUN:+ message.
+
+    To run a task with the +nowrite+ flag set, use
+    <tt>rake -E 'Rake.nowrite(true)' task_name</tt>.
+    This runs task actions, so code that ignores the flag can still make
+    changes.
 
 [<tt>--execute</tt> _code_ (-e)]
     Execute some Ruby code and exit.
