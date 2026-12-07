@@ -97,13 +97,14 @@ module Rake
     #     project.build
     #   end
     #
-    # The following code will build the project under normal
-    # conditions. If the nowrite(true) flag is set, then the example
-    # will print:
+    # The example builds the project under normal conditions. When
+    # +nowrite(true)+ has set the flag, it prints this message to standard
+    # error and skips the block:
     #
     #      DRYRUN: Building Project
     #
-    # instead of actually building the project.
+    # The +--dry-run+ option skips task actions, including any calls to
+    # +when_writing+ inside them.
     #
     def when_writing(msg=nil)
       if FileUtilsExt.nowrite_flag
