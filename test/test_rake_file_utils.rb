@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 require File.expand_path("../helper", __FILE__)
 require "fileutils"
+require "shellwords"
 
 class TestRakeFileUtils < Rake::TestCase # :nodoc:
   def setup
@@ -320,13 +321,35 @@ class TestRakeFileUtils < Rake::TestCase # :nodoc:
       "RAKE_TEST_SH" => "someval"
     }
 
-    cmd = [env, RUBY, "some_file.rb", "some argument"]
+    cmd = [env, "ruby", "some_file.rb", "some argument"]
 
     show_cmd = send :sh_show_command, cmd
 
-    expected_cmd = "RAKE_TEST_SH=someval #{RUBY} some_file.rb some argument"
+    argument = windows? ? "some argument" : "some\\ argument"
+    expected_cmd = "RAKE_TEST_SH=someval ruby some_file.rb #{argument}"
 
     assert_equal expected_cmd, show_cmd
+  end
+
+  def test_sh_verbose_preserves_argument_boundaries
+    omit "Shellwords describes POSIX shell quoting" if windows?
+
+    command = ["ruby", "extconf.rb", "--", "--with-cflags=-Wundef -Werror", "", "$literal"]
+
+    _, err = capture_output do
+      sh(*command, verbose: true, noop: true)
+    end
+
+    assert_equal command, Shellwords.split(err)
+  end
+
+  def test_sh_failure_preserves_argument_boundaries
+    omit "Shellwords describes POSIX shell quoting" if windows?
+
+    command = [RbConfig.ruby, "-e", "exit 1", "example argument"]
+    error = assert_raise(RuntimeError) { sh(*command, verbose: false) }
+
+    assert_equal command, Shellwords.split(error.message[/\[(.*)\]\z/, 1])
   end
 
   def test_sh_if_a_command_exits_with_error_status_its_full_output_is_printed
