@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 require "rbconfig"
 require "fileutils"
+require "shellwords"
 
 #--
 # This a FileUtils extension that defines several additional commands to be
@@ -70,18 +71,27 @@ module FileUtils
 
   def sh_show_command(cmd, options = nil) # :nodoc:
     cmd = cmd.dup
+    env = cmd.shift if Hash === cmd.first
 
-    if Hash === cmd.first
-      env = cmd.first
-      env = env.map { |name, value| "#{name}=#{value}" }.join " "
-      cmd[0] = env
-    end
-
-    cmd = cmd.join " "
-    if options and chdir = options[:chdir]
-      "(cd #{chdir} && #{cmd})"
+    # Shellwords describes POSIX shells. A single string is shell source,
+    # and [executable, argv0] has no equivalent in portable shell syntax.
+    if File::ALT_SEPARATOR.nil? && cmd.length > 1 && !cmd.first.is_a?(Array)
+      begin
+        command = Shellwords.join(cmd)
+      rescue ArgumentError, Encoding::CompatibilityError
+        # POSIX argument bytes can be valid for system even when Shellwords
+        # cannot quote them in their Ruby string encoding.
+        command = cmd.join " "
+      end
     else
-      cmd
+      command = cmd.join " "
+    end
+    command = env.map { |name, value| "#{name}=#{value}" }.push(command).join(" ") if env
+
+    if options and chdir = options[:chdir]
+      "(cd #{chdir} && #{command})"
+    else
+      command
     end
   end
   private :sh_show_command
