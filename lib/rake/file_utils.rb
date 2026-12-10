@@ -76,7 +76,13 @@ module FileUtils
     # Shellwords describes POSIX shells. A single string is shell source,
     # and [executable, argv0] has no equivalent in portable shell syntax.
     if File::ALT_SEPARATOR.nil? && cmd.length > 1 && !cmd.first.is_a?(Array)
-      command = Shellwords.join(cmd)
+      begin
+        command = Shellwords.join(cmd)
+      rescue ArgumentError, Encoding::CompatibilityError
+        # POSIX argument bytes can be valid for system even when Shellwords
+        # cannot quote them in their Ruby string encoding.
+        command = cmd.join " "
+      end
     else
       command = cmd.join " "
     end

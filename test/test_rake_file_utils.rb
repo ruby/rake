@@ -352,6 +352,19 @@ class TestRakeFileUtils < Rake::TestCase # :nodoc:
     assert_equal command, Shellwords.split(error.message[/\[(.*)\]\z/, 1])
   end
 
+  def test_sh_runs_with_invalid_utf8_argument
+    omit "Requires POSIX argument bytes" if windows?
+
+    argument = "name-\xff".dup.force_encoding(Encoding::UTF_8)
+    command = [RbConfig.ruby, "-e", "exit ARGV.fetch(0).b == \"name-\\xff\".b", "--", argument]
+    sh(*command, verbose: false)
+
+    _, err = capture_output do
+      sh(*command, verbose: true)
+    end
+    assert_includes err.b, argument.b
+  end
+
   def test_sh_if_a_command_exits_with_error_status_its_full_output_is_printed
     verbose false do
       standard_output = "Some output"
