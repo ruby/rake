@@ -21,9 +21,10 @@ module Rake
   # to run just one test.
   #
   # If rake is invoked with a "TESTOPTS=options" command line option,
-  # then the given options are passed to the test process after a
-  # '--'.  This allows Test::Unit options to be passed to the test
-  # suite.
+  # you can pass options to the test framework. With the default Rake
+  # loader, use a single argument for an option and its value, such as
+  # <tt>TESTOPTS='--name=/write/'</tt> with Test::Unit. A separate value, as in
+  # <tt>TESTOPTS='-n /write/'</tt>, is treated as a test file by the loader.
   #
   # Examples:
   #
