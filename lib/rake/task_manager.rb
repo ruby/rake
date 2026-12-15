@@ -10,6 +10,7 @@ module Rake
       super
       @tasks = Hash.new
       @rules = Array.new
+      @rule_lock = Monitor.new
       @scope = Scope.make
       @last_description = nil
     end
@@ -283,9 +284,14 @@ module Rake
           return nil
         end
       }
-      task = FileTask.define_task(task_name, { args => prereqs }, &block)
-      task.sources = prereqs
-      task
+      @rule_lock.synchronize do
+        task = @tasks[task_name]
+        return task if task && task.actions.include?(block)
+
+        task = FileTask.define_task(task_name, { args => prereqs }, &block)
+        task.sources = prereqs
+        task
+      end
     end
 
     # Make a list of sources from the list of file name extensions /
