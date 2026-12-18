@@ -32,6 +32,17 @@ module Rake
 
     private
 
+    def invoke_prerequisites(task_args, invocation_chain)
+      return super unless actions.empty?
+
+      # An explicit prerequisite can create the source that makes a rule match.
+      explicit = prerequisite_tasks
+      super(task_args, invocation_chain, explicit)
+      if actions.empty? && application.enhance_with_matching_rule(name)
+        super(task_args, invocation_chain, prerequisite_tasks - explicit)
+      end
+    end
+
     # Are there any prerequisites with a later time than the given time stamp?
     def out_of_date?(stamp)
       all_prerequisite_tasks.any? { |prereq|
