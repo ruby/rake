@@ -102,18 +102,24 @@ for creating +a.o+ and +b.o+ are not shown.
 
 == Directory Tasks
 
-It is common to need to create directories upon demand.  The
-+directory+ convenience method is a short-hand for creating a FileTask
-that creates the directory.  For example, the following declaration
-...
+Use +directory+ to create output directories on demand. For example,
+this declaration creates any missing parent directories before creating
+<tt>testdata/examples/doc</tt>:
 
   directory "testdata/examples/doc"
 
-is equivalent to ...
+A directory task differs from a regular file task: it runs only if the
+directory is missing, and a newer directory timestamp does not cause a
+dependent file to rebuild. Use a directory task for an output directory:
 
-  file "testdata" do |t| mkdir t.name end
-  file "testdata/examples" => ["testdata"] do |t| mkdir t.name end
-  file "testdata/examples/doc" => ["testdata/examples"] do |t| mkdir t.name end
+  directory "dist"
+  file "dist/version.txt" => ["VERSION"], order_only: ["dist"] do
+    cp "VERSION", "dist/version.txt"
+  end
+
+The directory is created before the copy, but changes to its timestamp
+do not cause another copy. Rake still considers an ordinary file
+prerequisite's timestamp even if it is listed under +order_only:+.
 
 The +directory+ method does not accept prerequisites or actions, but
 both prerequisites and actions can be added later.  For example ...
