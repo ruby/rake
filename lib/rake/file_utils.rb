@@ -78,13 +78,32 @@ module FileUtils
     end
 
     cmd = cmd.join " "
-    if options and chdir = options[:chdir]
-      "(cd #{chdir} && #{cmd})"
-    else
-      cmd
+    if options
+      cmd = "#{cmd}#{sh_show_redirect(options[:out])}" if options[:out]
+      if chdir = options[:chdir]
+        cmd = "(cd #{chdir} && #{cmd})"
+      end
     end
+    cmd
   end
   private :sh_show_command
+
+  def sh_show_redirect(out) # :nodoc:
+    case out
+    when String
+      " > #{out}"
+    when Array
+      path, mode = out
+      if path.is_a?(String)
+        " #{mode.to_s.include?("a") ? ">>" : ">"} #{path}"
+      else
+        ""
+      end
+    else
+      ""
+    end
+  end
+  private :sh_show_redirect
 
   def set_verbose_option(options) # :nodoc:
     unless options.key? :verbose

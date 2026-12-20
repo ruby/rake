@@ -292,6 +292,32 @@ class TestRakeFileUtils < Rake::TestCase # :nodoc:
     assert_equal "", err
   end
 
+  def test_sh_verbose_with_out
+    _, err = capture_output do
+      verbose(true) {
+        sh %{shellcommand.rb}, out: "output.txt", noop: true
+      }
+    end
+
+    assert_equal "shellcommand.rb > output.txt\n", err
+  end
+
+  def test_sh_verbose_with_out_in_append_mode
+    _, err = capture_output do
+      verbose(true) {
+        sh %{shellcommand.rb}, out: ["output.txt", "a"], noop: true
+      }
+    end
+
+    assert_equal "shellcommand.rb >> output.txt\n", err
+  end
+
+  def test_sh_show_command_with_out_and_chdir
+    show_cmd = send :sh_show_command, ["echo ok"], { chdir: "chdir_test", out: "output.txt" }
+
+    assert_equal "(cd chdir_test && echo ok > output.txt)", show_cmd
+  end
+
   def test_sh_verbose_flag_nil
     shellcommand
 
