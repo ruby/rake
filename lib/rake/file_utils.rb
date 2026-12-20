@@ -70,14 +70,19 @@ module FileUtils
 
   def sh_show_command(cmd, options = nil) # :nodoc:
     cmd = cmd.dup
+    env = nil
 
     if Hash === cmd.first
-      env = cmd.first
-      env = env.map { |name, value| "#{name}=#{value}" }.join " "
-      cmd[0] = env
+      env = cmd.shift.map { |name, value| "#{name}=#{sh_quote_argument(value)}" }.join " "
     end
 
-    cmd = cmd.join " "
+    command = if cmd.size == 1
+      cmd.first.to_s
+    else
+      cmd.map { |arg| sh_quote_argument(arg) }.join " "
+    end
+
+    cmd = [env, command].compact.join " "
     if options and chdir = options[:chdir]
       "(cd #{chdir} && #{cmd})"
     else
@@ -85,6 +90,12 @@ module FileUtils
     end
   end
   private :sh_show_command
+
+  def sh_quote_argument(argument) # :nodoc:
+    argument = argument.to_s
+    argument.empty? || argument.match?(/\s/) ? argument.inspect : argument
+  end
+  private :sh_quote_argument
 
   def set_verbose_option(options) # :nodoc:
     unless options.key? :verbose
