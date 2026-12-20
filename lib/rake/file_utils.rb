@@ -42,7 +42,7 @@ module FileUtils
   #
   def sh(*cmd, &block)
     options = (Hash === cmd.last) ? cmd.pop : {}
-    shell_runner = block_given? ? block : create_shell_runner(cmd)
+    shell_runner = block_given? ? block : create_shell_runner(cmd, options)
 
     set_verbose_option(options)
     verbose = options.delete :verbose
@@ -58,8 +58,8 @@ module FileUtils
     end
   end
 
-  def create_shell_runner(cmd) # :nodoc:
-    show_command = sh_show_command cmd
+  def create_shell_runner(cmd, options = nil) # :nodoc:
+    show_command = sh_show_command cmd, options
     lambda do |ok, status|
       ok or
         fail "Command failed with status (#{status.exitstatus}): " +

@@ -312,6 +312,19 @@ class TestRakeFileUtils < Rake::TestCase # :nodoc:
     assert_equal "shellcommand.rb >> output.txt\n", err
   end
 
+  def test_sh_failure_message_includes_out_redirect
+    omit "JRuby does not support spawn options" if jruby90?
+
+    ex = assert_raises(RuntimeError) do
+      verbose(false) {
+        sh RUBY, "-e", "exit 1", out: File::NULL
+      }
+    end
+
+    assert_match "Command failed with status (1)", ex.message
+    assert_match "> #{File::NULL}", ex.message
+  end
+
   def test_sh_show_command_with_out_and_chdir
     show_cmd = send :sh_show_command, ["echo ok"], { chdir: "chdir_test", out: "output.txt" }
 
