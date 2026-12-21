@@ -195,7 +195,7 @@ module Rake
       name           = $1
       remaining_args = $2
 
-      return string, [] unless name
+      return string.to_s, [] unless name
       return name,   [] if     remaining_args.empty?
 
       args = []
