@@ -26,6 +26,18 @@ class TestRakeTaskArgumentParsing < Rake::TestCase # :nodoc:
     assert_equal ["one"], args
   end
 
+  def test_trailing_question_mark_after_arguments
+    name, args = @app.parse_task_string("name[one]?")
+    assert_equal "name?", name
+    assert_equal ["one"], args
+  end
+
+  def test_question_mark_in_arguments
+    name, args = @app.parse_task_string("name[one?]")
+    assert_equal "name", name
+    assert_equal ["one?"], args
+  end
+
   def test_two_arguments
     name, args = @app.parse_task_string("name[one,two]")
     assert_equal "name", name

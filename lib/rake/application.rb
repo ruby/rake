@@ -190,10 +190,11 @@ module Rake
     end
 
     def parse_task_string(string) # :nodoc:
-      /^([^\[]+)(?:\[(.*)\])$/ =~ string.to_s
+      /^([^\[]+)(?:\[(.*)\])(\?)?$/ =~ string.to_s
 
       name           = $1
       remaining_args = $2
+      name          += "?" if $3
 
       return string.to_s, [] unless name
       return name,   [] if     remaining_args.empty?
