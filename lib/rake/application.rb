@@ -180,7 +180,7 @@ module Rake
     def invoke_task(task_string) # :nodoc:
       name, args = parse_task_string(task_string)
 
-      if name.end_with?('?') && !lookup(name)
+      if name.end_with?("?") && !lookup(name)
         name = name[0..-2]
         return unless lookup(name)
       end
