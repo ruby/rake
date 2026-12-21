@@ -80,6 +80,7 @@ module FileUtils
     cmd = cmd.join " "
     if options
       cmd = "#{cmd}#{sh_show_redirect(options[:out])}" if options[:out]
+      cmd = "#{cmd}#{sh_show_redirect(options[:err], :err)}" if options[:err]
       if chdir = options[:chdir]
         cmd = "(cd #{chdir} && #{cmd})"
       end
@@ -88,22 +89,34 @@ module FileUtils
   end
   private :sh_show_command
 
-  def sh_show_redirect(out) # :nodoc:
-    case out
+  def sh_show_redirect(target, stream = :out) # :nodoc:
+    return " 2>&1" if stream == :err && target == [:child, :out]
+
+    case target
     when String
-      " > #{out}"
+      path = target
+      operator = ">"
     when Array
-      path, mode = out
-      if path.is_a?(String)
-        " #{mode.to_s.include?("a") ? ">>" : ">"} #{path}"
-      else
-        ""
-      end
+      path, mode = target
+      return "" unless path.is_a?(String)
+
+      operator = sh_append_mode?(mode) ? ">>" : ">"
     else
-      ""
+      return ""
     end
+
+    " #{stream == :err ? "2" : ""}#{operator} #{path}"
   end
   private :sh_show_redirect
+
+  def sh_append_mode?(mode) # :nodoc:
+    if mode.is_a?(Integer)
+      (mode & File::APPEND) != 0
+    else
+      mode.to_s.include?("a")
+    end
+  end
+  private :sh_append_mode?
 
   def set_verbose_option(options) # :nodoc:
     unless options.key? :verbose

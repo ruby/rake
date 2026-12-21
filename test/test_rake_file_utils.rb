@@ -312,6 +312,69 @@ class TestRakeFileUtils < Rake::TestCase # :nodoc:
     assert_equal "shellcommand.rb >> output.txt\n", err
   end
 
+  def test_sh_verbose_with_err
+    _, err = capture_output do
+      verbose(true) {
+        sh %{shellcommand.rb}, err: "errors.txt", noop: true
+      }
+    end
+
+    assert_equal "shellcommand.rb 2> errors.txt\n", err
+  end
+
+  def test_sh_verbose_with_err_in_append_mode
+    _, err = capture_output do
+      verbose(true) {
+        sh %{shellcommand.rb}, err: ["errors.txt", "a"], noop: true
+      }
+    end
+
+    assert_equal "shellcommand.rb 2>> errors.txt\n", err
+  end
+
+  def test_sh_verbose_with_out_in_integer_append_mode
+    append_mode = File::WRONLY | File::APPEND | File::CREAT
+    _, err = capture_output do
+      verbose(true) {
+        sh %{shellcommand.rb}, out: ["output.txt", append_mode], noop: true
+      }
+    end
+
+    assert_equal "shellcommand.rb >> output.txt\n", err
+  end
+
+  def test_sh_verbose_with_err_in_integer_append_mode
+    append_mode = File::WRONLY | File::APPEND | File::CREAT
+    _, err = capture_output do
+      verbose(true) {
+        sh %{shellcommand.rb}, err: ["errors.txt", append_mode], noop: true
+      }
+    end
+
+    assert_equal "shellcommand.rb 2>> errors.txt\n", err
+  end
+
+  def test_sh_verbose_with_out_in_integer_truncate_mode
+    truncate_mode = File::WRONLY | File::CREAT | File::TRUNC
+    _, err = capture_output do
+      verbose(true) {
+        sh %{shellcommand.rb}, out: ["output.txt", truncate_mode], noop: true
+      }
+    end
+
+    assert_equal "shellcommand.rb > output.txt\n", err
+  end
+
+  def test_sh_verbose_with_err_redirected_to_out
+    _, err = capture_output do
+      verbose(true) {
+        sh %{shellcommand.rb}, out: "output.txt", err: [:child, :out], noop: true
+      }
+    end
+
+    assert_equal "shellcommand.rb > output.txt 2>&1\n", err
+  end
+
   def test_sh_failure_message_includes_out_redirect
     omit "JRuby does not support spawn options" if jruby90?
 
@@ -329,6 +392,12 @@ class TestRakeFileUtils < Rake::TestCase # :nodoc:
     show_cmd = send :sh_show_command, ["echo ok"], { chdir: "chdir_test", out: "output.txt" }
 
     assert_equal "(cd chdir_test && echo ok > output.txt)", show_cmd
+  end
+
+  def test_sh_show_command_with_out_err_and_chdir
+    show_cmd = send :sh_show_command, ["echo ok"], { chdir: "chdir_test", out: "output.txt", err: "errors.txt" }
+
+    assert_equal "(cd chdir_test && echo ok > output.txt 2> errors.txt)", show_cmd
   end
 
   def test_sh_verbose_flag_nil
