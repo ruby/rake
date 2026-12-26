@@ -172,10 +172,8 @@ module Rake
     # List of all the tasks defined in the given scope (and its
     # sub-scopes).
     def tasks_in_scope(scope)
-      prefix = scope.path
-      tasks.select { |t|
-        /^#{prefix}:/ =~ t.name
-      }
+      prefix = "#{scope.path}:"
+      tasks.select { |t| t.name.start_with?(prefix) }
     end
 
     # Clear all tasks in this application.
