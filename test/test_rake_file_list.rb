@@ -631,6 +631,17 @@ class TestRakeFileList < Rake::TestCase # :nodoc:
     assert_equal FileList, r.class
   end
 
+  def test_star_joins_pending_glob_matches
+    files = FileList["*.c"].exclude("xyz.c")
+    assert_equal "abc.c,x.c", files * ","
+  end
+
+  def test_star_repeats_pending_includes
+    files = FileList["a"].resolve
+    files.include("b")
+    assert_equal %w[a b a b], files * 2
+  end
+
   def test_other_array_returning_methods
     f = FileList["a", nil, "b"]
     r = f.compact
