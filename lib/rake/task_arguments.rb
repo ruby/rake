@@ -59,7 +59,7 @@ module Rake
 
     # Extracts the argument values at +keys+
     def values_at(*keys)
-      keys.map { |k| lookup(k) }
+      keys.map { |k| lookup(k.to_sym) }
     end
 
     # Returns the value of the given argument via method_missing
@@ -84,14 +84,26 @@ module Rake
       "#<#{self.class} #{inspection}>"
     end
 
-    # Returns true if +key+ is one of the arguments
+    # Returns true if +key+ is one of the arguments, including
+    # arguments inherited from the parent scope (which are also
+    # readable via #[] and method access).
     def has_key?(key)
-      @hash.has_key?(key)
+      key = key.to_sym
+      @hash.has_key?(key) || (!@parent.nil? && @parent.has_key?(key))
     end
     alias key? has_key?
 
-    def fetch(*args, &block)
-      @hash.fetch(*args, &block)
+    def fetch(key, *default, &block)
+      if default.length > 1
+        raise ArgumentError,
+          "wrong number of arguments (given #{default.length + 1}, expected 1..2)"
+      end
+
+      return lookup(key.to_sym) if has_key?(key)
+      return yield(key) if block_given?
+      return default.first unless default.empty?
+
+      raise KeyError, "key not found: #{key.inspect}"
     end
 
     def deconstruct_keys(keys)
