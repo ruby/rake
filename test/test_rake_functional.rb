@@ -429,6 +429,33 @@ class TestRakeFunctional < Rake::TestCase # :nodoc:
     refute_match exp, @out
   end
 
+  def test_test_task_with_separate_name_filter
+    rakefile <<~RAKEFILE
+      require "rake/testtask"
+      Rake::TestTask.new
+    RAKEFILE
+    File.write "example_test.rb", <<~TEST_FILE
+      require "test/unit"
+
+      class ExampleTest < Test::Unit::TestCase
+        def test_write
+          puts "WRITE_TEST"
+        end
+
+        def test_read
+          flunk "test_read should not run"
+        end
+      end
+    TEST_FILE
+
+    %w[-n --name].each do |option|
+      rake "test", "TEST=example_test.rb", "TESTOPTS=#{option} /write/"
+
+      assert_predicate @exit, :success?, @err
+      assert_match(/^WRITE_TEST$/, @out)
+    end
+  end
+
   def test_test_task_with_rake_installed_under_path_with_space
     spaced_root = File.join @tempdir, "rake with space"
     FileUtils.mkdir_p spaced_root
