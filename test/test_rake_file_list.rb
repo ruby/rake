@@ -37,6 +37,34 @@ class TestRakeFileList < Rake::TestCase # :nodoc:
     assert ! FileList::DELEGATING_METHODS.include?(:to_ary), "should not include to_ary"
   end
 
+  def test_sample_forwards_random_keyword
+    entries = %w[abc.c x.c xyz.c]
+    list = FileList.new(*entries)
+
+    assert_equal entries.sample(2, random: Random.new(27)),
+                 list.sample(2, random: Random.new(27))
+  end
+
+  def test_shuffle_forwards_random_keyword
+    entries = %w[abc.c x.c xyz.c]
+    list = FileList.new(*entries)
+    shuffled = entries.shuffle(random: Random.new(27))
+
+    assert_equal shuffled, list.shuffle(random: Random.new(27))
+    assert_equal entries, list.to_a
+    assert_same list, list.shuffle!(random: Random.new(27))
+    assert_equal shuffled, list.to_a
+  end
+
+  def test_glob_forwards_base_keyword
+    omit "Dir.glob's base keyword was added in Ruby 2.5" if RUBY_VERSION < "2.5"
+
+    FileUtils.touch(File.join(@cdir, "z.c"))
+    FileUtils.touch(File.join(@cdir, ".a.c"))
+
+    assert_equal %w[.a.c z.c], FileList.glob("*.c", File::FNM_DOTMATCH, base: @cdir)
+  end
+
   def test_create
     fl = FileList.new
     assert_equal 0, fl.size

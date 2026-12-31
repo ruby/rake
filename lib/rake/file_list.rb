@@ -83,6 +83,9 @@ module Rake
       end
     end
 
+    # Forward keywords on Ruby versions that separate them from positional hashes.
+    ruby2_keywords(*DELEGATING_METHODS) if respond_to?(:ruby2_keywords, true)
+
     GLOB_PATTERN = %r{[*?\[\{]}
 
     # Create a file list from the globbable patterns given.  If you wish to
@@ -401,6 +404,7 @@ module Rake
       def glob(pattern, *args)
         Dir.glob(pattern, *args).sort
       end
+      ruby2_keywords(:glob) if respond_to?(:ruby2_keywords, true)
     end
   end
 end
