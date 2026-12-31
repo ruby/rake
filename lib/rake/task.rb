@@ -234,11 +234,11 @@ module Rake
     private :add_chain_to
 
     # Invoke all the prerequisites of a task.
-    def invoke_prerequisites(task_args, invocation_chain) # :nodoc:
+    def invoke_prerequisites(task_args, invocation_chain, tasks=prerequisite_tasks) # :nodoc:
       if application.options.always_multitask
-        invoke_prerequisites_concurrently(task_args, invocation_chain)
+        invoke_prerequisites_concurrently(task_args, invocation_chain, tasks)
       else
-        prerequisite_tasks.each { |p|
+        tasks.each { |p|
           prereq_args = task_args.new_scope(p.arg_names)
           p.invoke_with_call_chain(prereq_args, invocation_chain)
         }
@@ -246,8 +246,8 @@ module Rake
     end
 
     # Invoke all the prerequisites of a task in parallel.
-    def invoke_prerequisites_concurrently(task_args, invocation_chain)# :nodoc:
-      futures = prerequisite_tasks.map do |p|
+    def invoke_prerequisites_concurrently(task_args, invocation_chain, tasks=prerequisite_tasks)# :nodoc:
+      futures = tasks.map do |p|
         prereq_args = task_args.new_scope(p.arg_names)
         application.thread_pool.future(p) do |r|
           r.invoke_with_call_chain(prereq_args, invocation_chain)
