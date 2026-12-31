@@ -37,6 +37,23 @@ class TestRakeMultiTask < Rake::TestCase # :nodoc:
     assert @runs.index("B1") < @runs.index("B2")
   end
 
+  def test_concurrent_lookups_run_a_shared_rule_once
+    ready = Queue.new
+    sources = Queue.new
+    file "source"
+    rule(/^target$/ => lambda { ready << true; sources.pop }) do |t|
+      add_run(t.name)
+    end
+
+    lookups = 2.times.map { Thread.new { Task["target"] } }
+    2.times { ready.pop }
+    2.times { sources << "source" }
+    lookups.each(&:value)
+
+    Task["target"].invoke
+    assert_equal ["target"], @runs
+  end
+
   def test_all_multitasks_wait_on_slow_prerequisites
     task :slow do 3.times do |i| add_run("S#{i}"); sleep 0.05 end end
     task a: [:slow] do 3.times do |i| add_run("A#{i}"); sleep 0.01 end end
