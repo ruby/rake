@@ -185,6 +185,7 @@ module Rake
 
     # Redefine * to return either a string or a new file list.
     def *(other)
+      resolve
       result = @items * other
       case result
       when Array
