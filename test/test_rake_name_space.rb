@@ -42,6 +42,27 @@ class TestRakeNameSpace < Rake::TestCase # :nodoc:
     assert_equal ["n:nn:z"], nns.tasks.map(&:name)
   end
 
+  def test_namespace_matches_a_literal_dot
+    mgr = TM.new
+    ns = mgr.in_namespace("api.v1") do
+      mgr.define_task(Rake::Task, :build)
+    end
+    mgr.in_namespace("api-v1") do
+      mgr.define_task(Rake::Task, :deploy)
+    end
+
+    assert_equal ["api.v1:build"], ns.tasks.map(&:name)
+  end
+
+  def test_namespace_keeps_tasks_when_the_name_contains_plus_signs
+    mgr = TM.new
+    ns = mgr.in_namespace("c++") do
+      mgr.define_task(Rake::Task, :compile)
+    end
+
+    assert_equal ["c++:compile"], ns.tasks.map(&:name)
+  end
+
   def test_scope
     mgr = TM.new
 
