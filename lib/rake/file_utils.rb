@@ -42,7 +42,7 @@ module FileUtils
   #
   def sh(*cmd, &block)
     options = (Hash === cmd.last) ? cmd.pop : {}
-    shell_runner = block_given? ? block : create_shell_runner(cmd)
+    shell_runner = block_given? ? block : create_shell_runner(cmd, options)
 
     set_verbose_option(options)
     verbose = options.delete :verbose
@@ -58,8 +58,8 @@ module FileUtils
     end
   end
 
-  def create_shell_runner(cmd) # :nodoc:
-    show_command = sh_show_command cmd
+  def create_shell_runner(cmd, options = nil) # :nodoc:
+    show_command = sh_show_command cmd, options
     lambda do |ok, status|
       ok or
         fail "Command failed with status (#{status.exitstatus}): " +
@@ -78,13 +78,45 @@ module FileUtils
     end
 
     cmd = cmd.join " "
-    if options and chdir = options[:chdir]
-      "(cd #{chdir} && #{cmd})"
-    else
-      cmd
+    if options
+      cmd = "#{cmd}#{sh_show_redirect(options[:out])}" if options[:out]
+      cmd = "#{cmd}#{sh_show_redirect(options[:err], :err)}" if options[:err]
+      if chdir = options[:chdir]
+        cmd = "(cd #{chdir} && #{cmd})"
+      end
     end
+    cmd
   end
   private :sh_show_command
+
+  def sh_show_redirect(target, stream = :out) # :nodoc:
+    return " 2>&1" if stream == :err && target == [:child, :out]
+
+    case target
+    when String
+      path = target
+      operator = ">"
+    when Array
+      path, mode = target
+      return "" unless path.is_a?(String)
+
+      operator = sh_append_mode?(mode) ? ">>" : ">"
+    else
+      return ""
+    end
+
+    " #{stream == :err ? "2" : ""}#{operator} #{path}"
+  end
+  private :sh_show_redirect
+
+  def sh_append_mode?(mode) # :nodoc:
+    if mode.is_a?(Integer)
+      (mode & File::APPEND) != 0
+    else
+      mode.to_s.include?("a")
+    end
+  end
+  private :sh_append_mode?
 
   def set_verbose_option(options) # :nodoc:
     unless options.key? :verbose
