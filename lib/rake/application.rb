@@ -179,17 +179,24 @@ module Rake
     # Invokes a task with arguments that are extracted from +task_string+
     def invoke_task(task_string) # :nodoc:
       name, args = parse_task_string(task_string)
+
+      if name.end_with?("?") && !lookup(name)
+        name = name[0..-2]
+        return unless lookup(name)
+      end
+
       t = self[name]
       t.invoke(*args)
     end
 
     def parse_task_string(string) # :nodoc:
-      /^([^\[]+)(?:\[(.*)\])$/ =~ string.to_s
+      /^([^\[]+)(?:\[(.*)\])(\?)?$/ =~ string.to_s
 
       name           = $1
       remaining_args = $2
+      name          += "?" if $3
 
-      return string, [] unless name
+      return string.to_s, [] unless name
       return name,   [] if     remaining_args.empty?
 
       args = []
