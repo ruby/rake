@@ -39,6 +39,26 @@ class TestRakeTaskArguments < Rake::TestCase # :nodoc:
     assert_raises(KeyError) { ta.fetch(:three) }
   end
 
+  def test_has_key_and_fetch_see_parent_scope_arguments
+    parent = Rake::TaskArguments.new(["p"], [1])
+    child = parent.new_scope(["c"])
+
+    # The parent argument is readable through the child scope...
+    assert_equal 1, child[:p]
+    assert_equal 1, child.p
+
+    # ...so key?/fetch/values_at should agree, with string or symbol keys.
+    assert(child.has_key?(:p))
+    assert(child.key?("p"))
+    refute(child.has_key?(:missing))
+    assert_equal 1, child.fetch(:p)
+    assert_equal 1, child.fetch("p")
+    assert_equal [1, nil], child.values_at("p", :missing)
+    assert_equal 2, child.fetch(:missing) { 2 }
+    assert_equal 2, child.fetch(:missing, 2)
+    assert_raises(KeyError) { child.fetch(:missing) }
+  end
+
   def test_to_s
     ta = Rake::TaskArguments.new([:a, :b, :c], [1, 2, 3])
     expectation = "#<Rake::TaskArguments a: 1, b: 2, c: 3>"
